@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Endpoints</title>
+</head>
+<body>
+    <h1>Test API Endpoints</h1>
+    
+    <button onclick="testBillCreate()">Test Create Bill</button>
+    <button onclick="testReminderCreate()">Test Create Reminder</button>
+    <button onclick="testGetBills()">Test Get Bills</button>
+    <button onclick="testGetReminders()">Test Get Reminders</button>
+    
+    <div id="results"></div>
+    
+    <script>
+        async function testBillCreate() {
+            const bill = {
+                patientName: "Test Patient",
+                patientId: "P123",
+                amount: 100.50,
+                service: "Test Service",
+                status: "PENDING"
+            };
+            
+            try {
+                const response = await fetch('/api/bills', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(bill)
+                });
+                const result = await response.json();
+                document.getElementById('results').innerHTML = '<p>Bill Created: ' + JSON.stringify(result) + '</p>';
+            } catch (error) {
+                document.getElementById('results').innerHTML = '<p>Error: ' + error.message + '</p>';
+            }
+        }
+        
+        async function testReminderCreate() {
+            const reminder = {
+                title: "Test Reminder",
+                description: "Test Description",
+                reminderDateTime: "2024-12-01T10:00:00",
+                type: "APPOINTMENT"
+            };
+            
+            try {
+                const response = await fetch('/api/reminders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(reminder)
+                });
+                const result = await response.json();
+                document.getElementById('results').innerHTML = '<p>Reminder Created: ' + JSON.stringify(result) + '</p>';
+            } catch (error) {
+                document.getElementById('results').innerHTML = '<p>Error: ' + error.message + '</p>';
+            }
+        }
+        
+        async function testGetBills() {
+            try {
+                const response = await fetch('/api/bills');
+                const result = await response.json();
+                document.getElementById('results').innerHTML = '<p>Bills: ' + JSON.stringify(result) + '</p>';
+            } catch (error) {
+                document.getElementById('results').innerHTML = '<p>Error: ' + error.message + '</p>';
+            }
+        }
+        
+        async function testGetReminders() {
+            try {
+                const response = await fetch('/api/reminders');
+                const result = await response.json();
+                document.getElementById('results').innerHTML = '<p>Reminders: ' + JSON.stringify(result) + '</p>';
+            } catch (error) {
+                document.getElementById('results').innerHTML = '<p>Error: ' + error.message + '</p>';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Test configuration - disable security for easier testing
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/healthcare_db_test
+  security:
+    user:
+      name: admin
+      password: admin
+      roles: ADMIN

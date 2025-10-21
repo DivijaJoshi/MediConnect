@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Healthcare Management System</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background-color: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+        .error { color: red; margin-top: 10px; }
+        .success { color: green; margin-top: 10px; }
+        .bill-list { margin-top: 30px; }
+        .bill-item { border: 1px solid #ddd; padding: 15px; margin-bottom: 10px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Healthcare Management System</h1>
+        
+        <div class="form-section">
+            <h2>Create New Bill</h2>
+            <form id="billForm">
+                <div class="form-group">
+                    <label for="patientName">Patient Name:</label>
+                    <input type="text" id="patientName" name="patientName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="patientId">Patient ID:</label>
+                    <input type="text" id="patientId" name="patientId" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="amount">Amount:</label>
+                    <input type="number" id="amount" name="amount" step="0.01" min="0" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="service">Service:</label>
+                    <input type="text" id="service" name="service" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="status">Status:</label>
+                    <select id="status" name="status">
+                        <option value="PENDING">Pending</option>
+                        <option value="PAID">Paid</option>
+                        <option value="CANCELLED">Cancelled</option>
+                    </select>
+                </div>
+                
+                <button type="submit">Create Bill</button>
+            </form>
+            
+            <div id="message"></div>
+        </div>
+        
+        <div class="bill-list">
+            <h2>Bills</h2>
+            <button onclick="loadBills()">Load Bills</button>
+            <div id="billsList"></div>
+        </div>
+        
+        <div class="reminder-section">
+            <h2>Create New Reminder</h2>
+            <form id="reminderForm">
+                <div class="form-group">
+                    <label for="reminderTitle">Title:</label>
+                    <input type="text" id="reminderTitle" name="title" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reminderDescription">Description:</label>
+                    <textarea id="reminderDescription" name="description" required></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reminderDateTime">Reminder Date & Time:</label>
+                    <input type="datetime-local" id="reminderDateTime" name="reminderDateTime" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reminderType">Type:</label>
+                    <select id="reminderType" name="type">
+                        <option value="APPOINTMENT">Appointment</option>
+                        <option value="MEDICATION">Medication</option>
+                        <option value="FOLLOW_UP">Follow Up</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                </div>
+                
+                <button type="submit">Create Reminder</button>
+            </form>
+            
+            <div id="reminderMessage"></div>
+        </div>
+        
+        <div class="reminder-list">
+            <h2>Reminders</h2>
+            <button onclick="loadReminders()">Load Reminders</button>
+            <div id="remindersList"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/bills';
+        const credentials = null; // No auth needed for simple endpoint
+
+        document.getElementById('billForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const billData = {
+                patientName: formData.get('patientName'),
+                patientId: formData.get('patientId'),
+                amount: parseFloat(formData.get('amount')),
+                service: formData.get('service'),
+                status: formData.get('status')
+            };
+            
+            try {
+                const response = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(billData)
+                });
+                
+                const messageDiv = document.getElementById('message');
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    messageDiv.innerHTML = '<div class="success">Bill created successfully! ID: ' + result.id + '</div>';
+                    e.target.reset();
+                    loadBills();
+                } else {
+                    messageDiv.innerHTML = '<div class="error">Failed to create bill. Status: ' + response.status + '</div>';
+                }
+            } catch (error) {
+                document.getElementById('message').innerHTML = '<div class="error">Error: ' + error.message + '</div>';
+            }
+        });
+        
+        async function loadBills() {
+            try {
+                const response = await fetch(API_BASE);
+                
+                if (response.ok) {
+                    const bills = await response.json();
+                    displayBills(bills);
+                } else {
+                    document.getElementById('billsList').innerHTML = '<div class="error">Failed to load bills</div>';
+                }
+            } catch (error) {
+                document.getElementById('billsList').innerHTML = '<div class="error">Error loading bills: ' + error.message + '</div>';
+            }
+        }
+        
+        function displayBills(bills) {
+            const billsList = document.getElementById('billsList');
+            
+            if (bills.length === 0) {
+                billsList.innerHTML = '<p>No bills found.</p>';
+                return;
+            }
+            
+            const billsHtml = bills.map(bill => `
+                <div class="bill-item">
+                    <strong>ID:</strong> ${bill.id}<br>
+                    <strong>Patient:</strong> ${bill.patientName} (${bill.patientId})<br>
+                    <strong>Service:</strong> ${bill.service}<br>
+                    <strong>Amount:</strong> $${bill.amount}<br>
+                    <strong>Status:</strong> ${bill.status}<br>
+                    <strong>Created:</strong> ${new Date(bill.createdDate).toLocaleString()}<br>
+                    <strong>Created By:</strong> ${bill.createdBy}
+                </div>
+            `).join('');
+            
+            billsList.innerHTML = billsHtml;
+        }
+        
+        document.getElementById('reminderForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const reminderData = {
+                title: formData.get('title'),
+                description: formData.get('description'),
+                reminderDateTime: formData.get('reminderDateTime'),
+                type: formData.get('type')
+            };
+            
+            try {
+                const response = await fetch('/api/reminders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(reminderData)
+                });
+                
+                const messageDiv = document.getElementById('reminderMessage');
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    messageDiv.innerHTML = '<div class="success">Reminder created successfully! ID: ' + result.id + '</div>';
+                    e.target.reset();
+                    loadReminders();
+                } else {
+                    messageDiv.innerHTML = '<div class="error">Failed to create reminder. Status: ' + response.status + '</div>';
+                }
+            } catch (error) {
+                document.getElementById('reminderMessage').innerHTML = '<div class="error">Error: ' + error.message + '</div>';
+            }
+        });
+        
+        async function loadReminders() {
+            try {
+                const response = await fetch('/api/reminders');
+                
+                if (response.ok) {
+                    const reminders = await response.json();
+                    displayReminders(reminders);
+                } else {
+                    document.getElementById('remindersList').innerHTML = '<div class="error">Failed to load reminders</div>';
+                }
+            } catch (error) {
+                document.getElementById('remindersList').innerHTML = '<div class="error">Error loading reminders: ' + error.message + '</div>';
+            }
+        }
+        
+        function displayReminders(reminders) {
+            const remindersList = document.getElementById('remindersList');
+            
+            if (reminders.length === 0) {
+                remindersList.innerHTML = '<p>No reminders found.</p>';
+                return;
+            }
+            
+            const remindersHtml = reminders.map(reminder => `
+                <div class="bill-item">
+                    <strong>ID:</strong> ${reminder.id}<br>
+                    <strong>Title:</strong> ${reminder.title}<br>
+                    <strong>Description:</strong> ${reminder.description}<br>
+                    <strong>Date & Time:</strong> ${new Date(reminder.reminderDateTime).toLocaleString()}<br>
+                    <strong>Type:</strong> ${reminder.type}<br>
+                    <strong>Created:</strong> ${new Date(reminder.createdDate).toLocaleString()}
+                </div>
+            `).join('');
+            
+            remindersList.innerHTML = remindersHtml;
+        }
+        
+        // Load data on page load
+        window.addEventListener('load', function() {
+            loadBills();
+            loadReminders();
+        });
+    </script>
+</body>
+</html>

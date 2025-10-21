@@ -1,0 +1,10 @@
+# Development environment configuration
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/healthcare_db_dev
+  
+logging:
+  level:
+    root: INFO
+    com.healthcare.appointment: DEBUG

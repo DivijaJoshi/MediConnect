@@ -1,0 +1,10 @@
+# Production environment configuration
+spring:
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/healthcare_db_prod}
+
+logging:
+  level:
+    root: WARN
+    com.healthcare.appointment: INFO
